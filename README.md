@@ -86,15 +86,8 @@ A public paired dataset of atmospheric fields. The reconstruction pipeline reads
 > **Download:** https://huggingface.co/datasets/era5wrf/atmospair
 
 ### 2. HK12.nc (WRF output)
-
-A raw WRF NetCDF file (Hong Kong region). Placed in a `Dataset` folder **sibling** to this repository:
-
-```
-../
-├── IFactFormer-Recon/     # this repository
-└── Dataset/
-    └── HK12.nc            # raw WRF NetCDF
-```
+*This dataset is unavailable now.
+A raw WRF NetCDF file (Hong Kong region). 
 
 The WRF pipeline destaggers the Arakawa-C grid, downsamples, normalizes, and pairs LR–HR patches. Channels: `U`, `V`, `W`, `P_HYD` (full pressure, `P + PB`).
 
@@ -255,14 +248,7 @@ IFactFormer-Recon/
 
 ### 2. HK12.nc（WRF 输出）
 
-原始 WRF NetCDF 文件（香港区域）。其放在与本仓库**平行**的 `Dataset` 文件夹中：
-
-```
-../
-├── IFactFormer-Recon/     # 本仓库
-└── Dataset/
-    └── HK12.nc            # 原始 WRF NetCDF
-```
+原始 WRF NetCDF 文件（香港区域）。
 
 WRF 管线会进行 Arakawa-C 网格非交错化、降采样、标准化，并配对生成 LR–HR patch。通道：`U`、`V`、`W`、`P_HYD`（全压，`P + PB`）。
 
