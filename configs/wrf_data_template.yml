@@ -1,0 +1,64 @@
+# =============================================================================
+# WRF data import template
+# -----------------------------------------------------------------------------
+# Fill in this file to reuse the super-resolution reconstruction pipeline on your
+# own WRF NetCDF output, without editing any Python code. Every field is optional:
+# any field you omit falls back to the HK12.nc default used in this work.
+#
+# Usage:
+#   python wrf_data_loader_recon.py --config configs/wrf_data_template.yml \
+#       --nc /path/to/your_wrfout.nc
+#
+# IMPORTANT: the model is fixed to 4 channels (in_dim = out_dim = 4). Your
+# `channels` list must therefore contain exactly 4 entries, unless you retrain the
+# model with a different channel count.
+# =============================================================================
+
+# NetCDF variable names: canonical name -> actual name in YOUR file.
+# WRF's default names are U/V/W/P/PB/XLAT/XLONG; adjust only what differs.
+var_names:
+  U: U
+  V: V
+  W: W
+  P: P
+  PB: PB
+  lat: XLAT
+  lon: XLONG
+
+# Channels to stack, in order. '+' means an element-wise sum (P+PB = full pressure).
+# Must have exactly 4 entries for the default model.
+channels: ["U", "V", "W", "P+PB"]
+
+# Which channel indices use pixelwise (per-location) normalization instead of
+# domain-wide. Default [0, 1] = U, V (recommended: the wind fields).
+pixelwise_channels: [0, 1]
+
+# Raw-grid spatial downsampling factor. Example: HK12's 900x645 -> 180x128.
+# Adjust this so your base grid lands at a sensible HR resolution.
+base_downsample: 5
+
+# Upsampling ratio (LR -> HR) for the reconstruction task.
+sub_factor: 2
+
+# Vertical level indices to use.
+#   null            -> default mid level [7]
+#   [0, 1, 2, ...]  -> an explicit list of level indices
+vertical_levels: null
+
+# Time split. Explicit ranges take precedence over the ratio.
+# Leave the ranges null to auto-split by time_split_ratio (default 80/10/10).
+train_time_range: null   # e.g. [0, 8]
+val_time_range: null     # e.g. [8, 9]
+test_time_range: null    # e.g. [9, 10]
+time_split_ratio: [0.8, 0.1, 0.1]
+
+# Patch geometry (LR patch size -> HR patch size = patch_size_lr * sub_factor).
+patch_size_lr: 32
+stride_lr: 16
+
+# Residual learning: the model learns HR - bilinear(LR) instead of the full HR.
+residual_learning: true
+
+# DataLoader settings.
+batch_size: 16
+num_workers: 0

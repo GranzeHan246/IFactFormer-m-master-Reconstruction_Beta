@@ -1,0 +1,56 @@
+# IFactFormer-m Reconstruction Model — WRF super-resolution configuration
+
+log_dir: results
+
+model:
+    # === Shared configuration (same as the prediction model) ===
+    in_dim: 4             # U, V, W, P_HYD
+    out_dim: 4
+    in_time_window: 1
+    model: IFactFormer_m
+
+    # === Encoder capacity ===
+    dim: 64               # Transformer hidden dimension
+    dim_head: 64
+    heads: 5
+    depth: 1              # Number of stacked FactorizedTransformer blocks
+    n_layer: 8            # Implicit iterations within each block (8 keeps training time tractable)
+
+    # === Decoder (reconstruction-specific) ===
+    upscale: 2            # LR -> HR upsampling factor (32 -> 64)
+    n_res_blocks: 8       # Number of residual blocks (>=8, per Jha 2025 EDSR recommendation)
+    decoder_hidden_dim: 64  # Decoder internal channels (= dim to preserve information flow)
+    use_norm: true        # GroupNorm (stabilizes small-batch training)
+
+training:
+    epochs: 100
+    lr: 0.0005
+
+    # L1 loss (MAE) instead of MSE.
+    # Rationale: "L1 produces sharper predictions" (DownscalingCNN tutorial);
+    #            L1 + VGG perceptual (SRGAN/SRDRNs).
+    loss: L1
+    # perceptual_weight: 0.01  # TODO: VGG perceptual loss (not yet implemented in train_recon.py;
+    #                          #       literature suggests 0.01-0.1)
+
+    # Energy Spectrum Constraint (ESC)
+    # Jiang 2024, Physics of Fluids: ESC suppresses non-physical features.
+    spectral_weight: 0.1      # Spectral-loss weight (0 = disabled; 0.1-0.5 recommended)
+
+    batch_size: 16
+    scheduler_patience: 10    # ReduceLROnPlateau (replaces StepLR)
+    scheduler_factor: 0.5
+    grad_clip: 1.0            # Gradient clipping (physics-constrained loss can yield large gradients)
+
+# === WRF data pipeline configuration ===
+wrf_data:
+    nc_path: "../Dataset/HK12.nc"   # HK12.nc lives in a sibling "Dataset" folder; edit if yours is elsewhere
+    base_downsample: 5        # raw -> base: 900x645 -> 180x128
+    sub_factor: 2             # base -> LR:  180x128 -> 90x64
+    vertical_levels: [1, 4, 7, 10, 14]  # Multi-level joint training (covers low/mid/high levels, mitigates vertical under-fitting)
+    patch_size_lr: 32         # LR patch size
+    stride_lr: 16             # Sliding-window stride (50% overlap)
+    pixelwise_channels: [0,1] # U,V pixelwise normalization
+    train_time_range: [0, 8]  # Train: t = 0-7 (8 steps)
+    val_time_range: [8, 9]    # Val:   t = 8   (1 step)
+    test_time_range: [9, 10]  # Test:  t = 9   (1 step)
